@@ -8,6 +8,11 @@
 **部長役を AI が演じる試験の道具**です。ロボット (店長) 側のプログラムを、人に部長役を頼まずに何度でも試せます。
 本番の競技では使いません。ロボット側のプログラムとは別のフォルダ・別のプロセスで動き、ロボット側のコードには触れません。
 
+![シミュレータでの練習試合の画面](docs/images/match_screen.jpg)
+
+*練習試合の画面 (2026年10月8日、このときの部長は OpenAI 構成)。左: 店の全体、右: 店長の目・部長の目・上から、下: 会話。*
+*A practice match in the simulator: whole store (left), robot / boss views and top view (right), live transcript (bottom).*
+
 > **大会の物について:** シミュレータ・店の配置・部長の人形は大会の運営の配布物で、このリポジトリには含まれません (店の地点の座標だけ、配置に合わせた値をコードに持っています)。評価項目と冒頭の台詞は公式の文ではなく、このリポジトリの作者による言い換えです。
 > *Not official: the simulator, store layout and boss avatar are distributed by the DSLC8 organizers and are not included here; the evaluation items and opening lines in this repository are our own paraphrases, not the official wording.*
 
@@ -25,9 +30,23 @@
 - **AI 採点 (任意)**: 評価項目に沿って LLM に 5 段階で付けさせる目安 (OpenAI、または LM Studio の「模擬採点」`mock_score.py`)。人の審査の代わりではない。
 - **料金の守り**: 部長が知らないうちに OpenAI で動いていたら止める、採点の前に見積もりを出す、など (`api_cost.py`)。
 
+![操作画面](docs/images/panel.png)
+
+*操作画面 (`web_panel.py`)。性格を選んで「試合スタート」を押すと、5 分の試合が始まり、終わると記録・分析まで進みます。*
+*Control panel: pick a personality, press start; the match runs for 5 minutes and is recorded and analysed.*
+
+![記録から描いた試合の上面図](docs/images/match_topview.jpg)
+
+*記録 (0.2 秒ごとの位置) から描いた試合の上面図 (2026年10月14日、2分1秒の時点)。緑＝店長、青＝部長、扇形＝店長のカメラの視野、線＝直前 8 秒の道すじ。この図を描くスクリプトはこのリポジトリには含まれません。*
+*Top view drawn from a match record (positions every 0.2 s). Green: robot manager, blue: AI boss, fan: robot camera field of view. The drawing script is not part of this repository.*
+
 ## 構成 / Architecture
 
 > One-line: the simulator and your robot program run as usual; this tool drives the boss avatar and swaps the robot's audio to the AI boss.
+
+![構成図](docs/images/architecture.png)
+
+<details><summary>文字の構成図 (ポートと端末の番号つき)</summary>
 
 ```
  ┌──────────── Linux の PC (Ubuntu + PipeWire、GPU 推奨) ─────────────────────────────────────────┐
@@ -52,6 +71,8 @@
  └──────────────────────────────────────────────────────────────────────────────────────────────────┘
         ▲ ssh (任意): Mac から操作画面を開き、声を聞き、記録を取ってくる (terminal4_mac.sh)
 ```
+
+</details>
 
 ## 必要なもの / Requirements
 
@@ -156,6 +177,11 @@ AI_BOSS_REMOTE=user@host bash terminal4_mac.sh      # Linux の PC で操作画�
 | 途中で出す話題 | 24 から 3 つ = 2,024 通り | ランダム (出す時刻も範囲の中でランダム、40 秒以上あける) | `topics` (`AI_BOSS_TOPICS` で数を変更) |
 | 締め方 | 8 | ランダム | `ending` |
 | その日の調子 | 6 | ランダム | `mood` |
+
+![性格ごとの振る舞いの違い](docs/images/personas.png)
+
+*性格による振る舞いの違い (4 種類の例)。各軸は、研究室のローカル LLM (Qwen3.5-35B-A3B) で動かした 132 試合の中で、その性格の値 (中央値) が何パーセントの位置か。緑＝その性格、茶色の線＝標準。試合の数が少ない性格 (3〜11 試合) もあります。*
+*How personalities differ (4 examples): each axis is the personality's median as a percentile among 132 matches run with the local LLM. Green: this personality, brown line: standard.*
 
 12 × 12 × 2,024 × 8 × 6 = **13,989,888 通り (約 1,400 万通り)**。話題の順番は時刻で決まるので数えていません。
 性格の 1 つ (「締めを言う」) は練習用です。数は「指示の組み合わせ」の数で、振る舞いがそれだけ違うことを確かめた数ではありません。
