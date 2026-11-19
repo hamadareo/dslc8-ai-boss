@@ -1,0 +1,12 @@
+#!/bin/bash
+S="$FAKE_STATE"
+case "$1" in
+  ls) cat <<'J'
+[{"modelKey":"google/gemma-2-9b","type":"llm","sizeBytes":9827221102,"trainedForToolUse":false},
+ {"modelKey":"qwen2.5-7b-instruct-1m","type":"llm","sizeBytes":4683073888,"trainedForToolUse":true},
+ {"modelKey":"text-embedding-nomic-embed-text-v1.5","type":"embedding","sizeBytes":84106624}]
+J
+  ;;
+  unload) : > "$S"; echo "unload $*" >> "$FAKE_LOG";;
+  load) echo "$2" > "$S"; echo "load $*" >> "$FAKE_LOG";;
+esac

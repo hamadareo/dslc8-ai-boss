@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI部長テスト</title>
+<style>
+  :root {
+    --bg: #f3f5f8; --card: #ffffff; --fg: #18202d; --muted: #6b7486; --faint: #9aa2b1; --line: #e2e6ec; --soft: #f7f8fa;
+    --accent: #2563eb; --accent-soft: #e8efff; --ok: #15935a; --ok-soft: #e4f6ec; --warn: #b7700a; --warn-soft: #fdf2df;
+    --danger: #cf3434; --danger-soft: #fde8e8; --boss: #7c4ddb; --boss-soft: #f1ebfd; --robot: #0f8a9c; --robot-soft: #e2f5f7;
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+    --alert-bg: #c62828; --alert-fg: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1218; --card: #171b23; --fg: #e7eaf0; --muted: #9aa3b4; --faint: #6c7486; --line: #262c37; --soft: #1d222c;
+      --accent: #6b9cff; --accent-soft: #1d2a45; --ok: #43c486; --ok-soft: #15301f; --warn: #e6a74a; --warn-soft: #33270f;
+      --danger: #f06b6b; --danger-soft: #3a1a1a; --boss: #b28cf5; --boss-soft: #2a2140; --robot: #4ec5d6; --robot-soft: #13303a;
+      --alert-bg: #b3261e; --alert-fg: #ffffff;
+      --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); height: 100%; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  @media (max-width: 1100px), (max-height: 700px) { body { overflow: auto; } }
+  body { font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  button, select, input { font: inherit; color: inherit; }
+
+  header { flex: none; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line);
+           padding: 8px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: .02em; }
+  header .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 10px; border-radius: 999px;
+           background: var(--soft); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+  .badge b { color: var(--fg); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .badge.ok .dot { background: var(--ok); } .badge.warn .dot { background: var(--warn); } .badge.on .dot { background: var(--accent); }
+  .badge.live .dot { background: var(--danger); animation: pulse 1.2s infinite; }
+  .notice { position: fixed; left: 16px; bottom: 16px; z-index: 20; max-width: 560px; padding: 10px 14px; border-radius: 10px;
+            background: var(--fg); color: var(--bg); font-size: 13px; display: none; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .notice.show { display: block; }
+  /* ★ 2026-10-10 部長を止めた後、この画面が起動した端末3 が OpenAI に接続したまま残っている時の赤い帯 (残り秒数つき) */
+  .alert { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px;
+           background: var(--alert-bg); color: var(--alert-fg); font-weight: 600; font-size: 14px; line-height: 1.5; }
+  .alert[hidden] { display: none; }
+  .alert .cd { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: center;
+               background: rgba(255,255,255,.18); border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
+  .alert .txt { flex: 1; min-width: 220px; }
+  .alert .btn { background: #fff; color: var(--alert-bg); border-color: #fff; font-weight: 700; }
+  .alert .btn:hover:not(:disabled) { background: #fff; filter: brightness(.95); }
+
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px minmax(0, 1.05fr) minmax(0, 1fr); gap: 12px; padding: 12px 16px; }
+  main > section { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+  @media (max-width: 1100px), (max-height: 700px) { main { grid-template-columns: 1fr; } main > section { overflow: visible; } .chat { height: 380px; flex: none !important; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .card.grow { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .card > h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card > h2 .sub { font-weight: 400; color: var(--faint); font-size: 12px; }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .btn { padding: 9px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-weight: 500; }
+  .btn:hover:not(:disabled) { background: var(--soft); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+  .btn.big { width: 100%; padding: 12px; font-size: 15px; border-radius: 11px; }
+  .btn.danger-outline { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+  .btn.danger-outline:hover:not(:disabled) { background: var(--danger-soft); }
+  .btn.small { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btns { display: flex; gap: 8px; } .btns > .btn { flex: 1; }
+
+  .timer-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .ring { position: relative; width: 132px; height: 132px; flex: none; }
+  .ring svg { width: 132px; height: 132px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .num .t { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1; }
+  .ring .num .s { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .ring.warn .t { color: var(--warn); } .ring.over .t { color: var(--danger); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 10px 0 0; }
+  .seg button { flex: 1; border: 0; background: var(--card); padding: 6px 0; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+  .styles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .style { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+  .style:hover { background: var(--soft); }
+  .style .n { font-weight: 600; font-size: 13px; }
+  .style { min-width: 0; }
+  .style .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .style .d { display: none; }
+  .style.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .style-desc { margin-top: 8px; font-size: 12px; color: var(--muted); background: var(--soft); border-radius: 8px; padding: 7px 10px;
+                display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  details.adv { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details.adv summary, details.t3 summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .fields label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .fields select, .fields input, .inp { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); }
+
+  .live { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(260px, 1.2fr); gap: 12px; align-items: start; }
+  @media (max-width: 1100px) { .live { grid-template-columns: 1fr; } }
+  .who { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--soft); font-size: 16px; font-weight: 600; }
+  .who .ico { width: 12px; height: 12px; border-radius: 50%; background: var(--faint); flex: none; }
+  .who.boss { background: var(--boss-soft); } .who.boss .ico { background: var(--boss); animation: pulse 1s infinite; }
+  .who.robot { background: var(--robot-soft); } .who.robot .ico { background: var(--robot); animation: pulse 1s infinite; }
+  .who.think .ico { background: var(--warn); animation: pulse 1.6s infinite; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; font-size: 13px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; }
+  .map { width: 100%; height: auto; background: var(--soft); border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .map .wall { fill: none; stroke: var(--faint); stroke-width: .05; }
+  .map .shelf { fill: color-mix(in srgb, var(--faint) 35%, transparent); }
+  .map .mat { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .map .door { stroke: var(--accent); stroke-width: .1; }
+  .map .table { fill: var(--card); stroke: var(--muted); stroke-width: .04; }
+  .map .keep { fill: none; stroke: var(--faint); stroke-width: .02; stroke-dasharray: .08 .08; }
+  .map .wp { fill: var(--faint); } .map text { font-size: .28px; fill: var(--muted); }
+  .map .lbl { font-size: .3px; font-weight: 600; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; justify-content: center; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .legend .r::before { background: var(--robot); } .legend .b::before { background: var(--boss); }
+
+  .chat { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+  .msg { max-width: 82%; padding: 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.55; }
+  .msg .meta { font-size: 11px; margin-bottom: 2px; font-weight: 600; }
+  .msg.boss { align-self: flex-start; background: var(--boss-soft); border-top-left-radius: 4px; }
+  .msg.boss .meta { color: var(--boss); }
+  .msg.robot { align-self: flex-end; background: var(--robot-soft); border-top-right-radius: 4px; }
+  .msg.robot .meta { color: var(--robot); text-align: right; }
+  .sys { align-self: center; font-size: 12px; color: var(--muted); background: var(--soft); border-radius: 999px; padding: 2px 12px; }
+  .meters { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  .meter .lbl { white-space: nowrap; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .meter .lbl b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meter .bar { height: 7px; border-radius: 4px; background: var(--soft); border: 1px solid var(--line); overflow: hidden; }
+  .meter .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  .meter .bar i.warn { background: var(--warn); } .meter .bar i.hot { background: var(--danger); }
+  .gprocs { margin: 10px 0 0; font-size: 12px; color: var(--muted); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; }
+  .gprocs b { color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+  .gprocs .other { color: var(--warn); }
+  .empty { color: var(--faint); text-align: center; padding: 40px 0; font-size: 13px; }
+  details.t3 pre { margin: 8px 0 0; max-height: 280px; overflow: auto; font-size: 12px; white-space: pre-wrap; background: var(--soft); padding: 10px; border-radius: 8px; }
+
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 -16px 12px; padding: 0 12px; }
+  .tabs button { border: 0; background: none; padding: 8px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 600; font-size: 13px; }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .runs { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .pane { flex: 1; min-height: 0; overflow-y: auto; }
+  video { width: 100%; border-radius: 8px; background: #000; display: block; }
+  .vtabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+  .vtabs button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; color: var(--muted); }
+  .vtabs button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .checks { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .checks label { display: inline-flex; gap: 4px; align-items: center; }
+  .run { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .run:hover { background: var(--soft); }
+  .score { width: 58px; height: 46px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; line-height: 1; }
+  .score small { font-size: 10px; font-weight: 600; margin-top: 3px; opacity: .8; }
+  .score.hi { background: var(--ok-soft); color: var(--ok); } .score.mid { background: var(--warn-soft); color: var(--warn); }
+  .score.lo { background: var(--danger-soft); color: var(--danger); } .score.na { background: var(--soft); color: var(--faint); font-size: 12px; }
+  .run .t1 { font-weight: 600; } .run .t2 { font-size: 12px; color: var(--muted); }
+  .improve-box { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 10px; background: var(--accent-soft); margin-bottom: 12px; flex-wrap: wrap; }
+  .improve-box .txt { flex: 1; min-width: 160px; font-size: 12px; color: var(--muted); }
+  .improve-box .txt b { color: var(--fg); font-size: 13px; display: block; }
+  .md { font-size: 13.5px; overflow-x: auto; }
+  .md h1 { font-size: 17px; margin: 4px 0 8px; } .md h2 { font-size: 15px; margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .md h3 { font-size: 14px; margin: 14px 0 4px; }
+  .md table { border-collapse: collapse; margin: 6px 0; font-size: 12.5px; width: 100%; }
+  .md th, .md td { border-bottom: 1px solid var(--line); padding: 5px 6px; vertical-align: top; text-align: left; }
+  .md th { color: var(--muted); font-weight: 600; }
+  .md pre { background: var(--soft); padding: 10px; border-radius: 8px; white-space: pre-wrap; font-size: 12px; }
+  .md code { background: var(--soft); padding: 0 4px; border-radius: 4px; font-size: 12px; }
+  .md ul, .md ol { padding-left: 20px; } .md li { margin: 3px 0; }
+  .runhead { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  audio { width: 100%; margin: 4px 0 6px; }
+  .files a { color: var(--accent); text-decoration: none; font-size: 12px; } .files a:hover { text-decoration: underline; }
+  @keyframes pulse { 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI部長テスト</h1><span class="tag">ターミナル4・テスト専用 (本番では使いません)</span>
+  <div class="badges">
+    <span class="badge" id="bT3"><span class="dot"></span>端末3 <b id="bT3t">-</b></span>
+    <span class="badge" id="bAudio"><span class="dot"></span>音声 <b id="bAudiot">-</b></span>
+    <span class="badge" id="bBoss"><span class="dot"></span>部長 <b id="bBosst">-</b></span>
+    <span class="badge" id="bRec"><span class="dot"></span><b id="bRect">-</b></span>
+    <span class="badge" id="bGpu"><span class="dot"></span>GPU <b id="bGput">-</b></span>
+    <span class="badge" id="bCpu"><span class="dot"></span>CPU <b id="bCput">-</b></span>
+    <span class="badge" id="bCost"><span class="dot"></span>API 残高 <b id="bCostt">-</b></span>
+  </div>
+</header>
+<div id="notice" class="notice"></div>
+<!-- ★ 2026-10-10 「部長だけ停止」の後の端末3 の止め忘れ (/api/status の t3_idle_stop) -->
+<div id="t3Idle" class="alert" role="alert" hidden>
+  <span class="cd" id="t3IdleCd">-</span>
+  <span class="txt">⚠ 部長は止まっていますが、この画面が起動した端末3 は OpenAI に接続したまま動いています (料金がかかります)。
+    この秒数のうちに「部長だけ開始」かタイマーの「▶ 再開」が無ければ、端末3 を止めて試合を締めます (採点しません)。</span>
+  <button id="t3IdleStop" class="btn small">今すぐ端末3 を止める (採点しない)</button>
+</div>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>試合</h2>
+      <div class="timer-row">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 190 190">
+            <circle cx="95" cy="95" r="84" fill="none" stroke="var(--line)" stroke-width="10"/>
+            <circle id="arc" cx="95" cy="95" r="84" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="527.8" stroke-dashoffset="527.8"/>
+          </svg>
+          <div class="num"><div class="t" id="timer">5:00</div><div class="s" id="timerSub">待機中</div></div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+          <button id="tPause" class="btn">一時停止</button>
+          <button id="matchStop" class="btn">■ 試合を止める</button>
+          <button id="bs" class="btn danger-outline small" title="ビューアで Backspace を押すのと同じ。ロボットと部長が初期位置へ">⌫ 位置リセット</button>
+        </div>
+      </div>
+      <button id="tStart" class="btn primary big">▶ 試合スタート</button>
+      <div class="seg" id="durSeg">
+        <button data-min="1">1分</button><button data-min="3">3分</button><button data-min="5" class="on">5分</button><button data-min="custom">ほか</button>
+      </div>
+      <input id="tDur" class="inp" type="number" min="0.5" max="15" step="0.5" value="5" style="display:none;margin-top:6px" aria-label="時間 (分)">
+      <p class="hint" style="margin:8px 0 0">スタートで 位置リセット → 端末3 起動 → 部長の最初の台詞。そこから数え、時間で全部止めて録画・分析します。</p>
+    </div>
+
+    <div class="card">
+      <h2>部長の性格 <span class="sub" id="styleCount"></span></h2>
+      <div class="styles" id="styles"></div>
+      <div class="style-desc" id="styleDesc"></div>
+      <details class="adv">
+        <summary>詳しい設定</summary>
+        <div class="fields">
+          <div><label for="voice">部長の声</label><select id="voice"></select></div>
+          <div><label for="gap">返事までの間 (秒)</label><input id="gap" type="number" step="0.1" min="0.3" max="5" placeholder="0.9"></div>
+          <div><label for="init">沈黙で話し出す (秒)</label><input id="init" type="number" step="1" min="3" max="999" placeholder="性格の既定"></div>
+          <div><label>&nbsp;</label><button id="start" class="btn" style="width:100%">部長だけ開始</button></div>
+        </div>
+        <div style="margin-top:10px"><label class="hint">録画する視点</label><div class="checks" id="viewChecks"></div></div>
+        <p class="hint" style="margin:8px 0 0">「部長だけ開始」は端末3 をターミナル3 で自分で起動した時用。
+          <button id="stop" class="btn small" style="margin-left:4px">部長だけ停止</button> <button id="t3stop" class="btn small">端末3 を停止</button>
+          <br>「部長だけ停止」は部長だけを止めます。この画面が起動した端末3 は OpenAI に接続したまま残るので、部長もタイマーも
+          止まったまま <span id="idleS">60</span> 秒たつと、端末3 も止めて試合を締めます (赤い帯。採点しません)。</p>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>PC の状態 <span class="sub" id="sysHost"></span></h2>
+      <div class="meters">
+        <div class="meter"><div class="lbl">GPU 使用率<b id="mGpu">-</b></div><div class="bar"><i id="mGpuB"></i></div></div>
+        <div class="meter"><div class="lbl">GPU メモリ<b id="mVram">-</b></div><div class="bar"><i id="mVramB"></i></div></div>
+        <div class="meter"><div class="lbl">GPU 温度<b id="mGpuT">-</b></div><div class="bar"><i id="mGpuTB"></i></div></div>
+        <div class="meter"><div class="lbl">GPU 電力<b id="mPow">-</b></div><div class="bar"><i id="mPowB"></i></div></div>
+        <div class="meter"><div class="lbl">CPU 使用率<b id="mCpu">-</b></div><div class="bar"><i id="mCpuB"></i></div></div>
+        <div class="meter"><div class="lbl">CPU 温度<b id="mCpuT">-</b></div><div class="bar"><i id="mCpuTB"></i></div></div>
+        <div class="meter"><div class="lbl">メモリ (RAM)<b id="mRam">-</b></div><div class="bar"><i id="mRamB"></i></div></div>
+      </div>
+      <div class="gprocs" id="gprocs"></div>
+      <p class="hint" style="margin:8px 0 0">2 秒ごとに更新。試合中は記録フォルダの sys.csv にも残ります。</p>
+    </div>
+
+    <div class="card">
+      <h2>OpenAI の料金と残高 <span class="sub" id="costSub"></span></h2>
+      <div id="costAlerts"></div>
+      <div class="meters">
+        <div class="meter"><div class="lbl">残高 (見積もり)<b id="cBal">-</b></div><div class="bar"><i id="cBalB"></i></div></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap">
+        <label class="hint" for="balIn">今の残高 (platform.openai.com の Billing の数字):</label>
+        <input id="balIn" type="number" step="0.01" min="0" placeholder="例 10.00" style="width:90px">
+        <button id="balSet" type="button">記録</button>
+      </div>
+      <table class="hint" id="costTbl" style="width:100%;border-collapse:collapse"></table>
+      <p class="hint" style="margin:8px 0 0">試合が終わるたびに、OpenAI が返した使用量から料金を見積もります (端末3・採点・部長)。
+        普通の API キーでは残高を OpenAI から読めないので、入れてもらった残高から引いた見積もりです。
+        予想外の減り方 (1 試合が目安を超えた・部長が OpenAI だった・残高が少ない) は赤で出し、Mac に通知します。</p>
+    </div>
+
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>いまの様子</h2>
+      <div class="live">
+        <div>
+          <div class="who" id="who"><span class="ico"></span><span id="whoText">待機中</span></div>
+          <dl class="facts">
+            <dt>部長の動き</dt><dd id="move">-</dd>
+            <dt>二人の距離</dt><dd id="dist">-</dd>
+            <dt>部長の性格</dt><dd id="curStyle">-</dd>
+            <dt>記録</dt><dd id="runDir" class="hint" style="word-break:break-all">-</dd>
+          </dl>
+        </div>
+        <div>
+          <svg class="map" id="map" viewBox="-0.8 -3.2 10.6 6.0" role="img" aria-label="店内の見取り図"></svg>
+          <div class="legend"><span class="r">店長</span><span class="b">部長</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card grow">
+      <h2>会話 <span class="sub">左 = 部長 / 右 = 店長</span></h2>
+      <div class="chat" id="chat"><div class="empty">試合が始まると、ここに会話が流れます</div></div>
+      <details class="t3" style="margin-top:8px;flex:none"><summary>端末3 の画面の出力</summary><pre id="t3log">-</pre></details>
+    </div>
+  </section>
+
+  <section class="col-records">
+    <div class="card grow">
+      <h2>記録と分析 <span class="sub">試合が終わると自動で分析・採点 · 保存先: <span id="saveNote">-</span></span></h2>
+      <div class="improve-box" style="flex:none">
+        <div class="txt"><b>結果を開発に回す</b><span id="improveState">-</span></div>
+        <button id="improveBtn" class="btn primary">分析して改善に回す</button>
+        <button id="improveAll" class="btn small">全試合で作り直す</button>
+      </div>
+      <div class="tabs" style="flex:none"><button id="tabList" class="on">試合一覧</button><button id="tabSum">全試合のまとめ</button><button id="tabImp">改善依頼</button>
+        <span id="anaState" class="hint" style="margin-left:auto;align-self:center"></span></div>
+      <div id="runList" class="runs pane"></div>
+      <div id="runView" class="pane" style="display:none">
+        <div class="runhead"><button id="backList" class="btn small">← 一覧へ</button><button id="reanalyze" class="btn small">分析し直す</button></div>
+        <div id="videoBox"><video id="video" controls preload="metadata"></video>
+          <div class="vtabs" id="vtabs"></div></div>
+        <audio id="audio" controls></audio>
+        <div class="hint">音声: 左 = 部長 / 右 = 店長 (動画にも入っています)</div>
+        <div class="files" id="fileLinks" style="margin:6px 0 4px"></div>
+        <div id="report" class="md"></div>
+      </div>
+      <div id="sumView" class="md pane" style="display:none"></div>
+      <div id="impView" class="pane" style="display:none">
+        <div class="runhead"><button id="copyImp" class="btn small primary">コピー (開発に貼る)</button><select id="impSel" class="inp" style="width:auto"></select></div>
+        <div id="impMd" class="md"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// 返事が来ない通信は 5 秒で打ち切る (Mac と GPUサーバー の転送が切れた時、待ちっぱなしの通信がブラウザの同時接続の枠を
+//   使い切り、つなぎ直した後も時計・PC の状態が止まったままになった。2026-10-08)
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opt = {}) => {
+  if (opt.signal) return _fetch(url, opt);
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), url.toString().includes("/runs/") ? 600000 : 5000);
+  return _fetch(url, {...opt, signal: ac.signal}).finally(() => clearTimeout(tm));
+};
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let styles = {}, selStyle = "standard", lastLogKey = "", beeped = false, noticeTimer = null;
+const MOVE = {idle: "立ち止まって店長を見ている", walk: "歩いている", follow: "店長について行っている", near: "店長のそばへ戻っている"};
+
+function notice(text) {
+  if (!text) return;
+  const n = $("notice"); n.textContent = text; n.classList.add("show");
+  clearTimeout(noticeTimer); noticeTimer = setTimeout(() => n.classList.remove("show"), 9000);
+}
+function save() { try { localStorage.setItem("aiboss2", JSON.stringify({style: selStyle, voice: $("voice").value,
+  gap: $("gap").value, init: $("init").value, tdur: $("tDur").value})); } catch (e) {} }
+function restore() { try { const s = JSON.parse(localStorage.getItem("aiboss2") || "{}");
+  if (s.style && styles[s.style]) selStyle = s.style;
+  for (const [k, id] of [["voice", "voice"], ["gap", "gap"], ["init", "init"], ["tdur", "tDur"]]) if (s[k]) $(id).value = s[k];
+  setDur(Number($("tDur").value) || 5, true); } catch (e) {} }
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  const j = await r.json().catch(() => ({})); if (j.message) notice(j.message); refresh(); return j;
+}
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.value = .15; o.start(); setTimeout(() => { o.stop(); c.close(); }, 600); } catch (e) {} }
+const VIEW_LABEL = {all: "4 視点まとめ", ego: "店長の視点", boss: "部長の視点", follow: "俯瞰視点", overview: "店内全体 (横から)"};
+function bossSettings() { return {style: selStyle, voice: $("voice").value, reply_gap: $("gap").value, initiative_s: $("init").value,
+  video_views: [...document.querySelectorAll("#viewChecks input:checked")].map(x => x.value)}; }
+
+function setDur(min, quiet) {
+  $("tDur").value = min;
+  let hit = false;
+  for (const b of $("durSeg").children) { const on = String(b.dataset.min) === String(min); b.classList.toggle("on", on); hit = hit || on; }
+  if (!hit) { $("durSeg").lastElementChild.classList.add("on"); $("tDur").style.display = ""; } else $("tDur").style.display = "none";
+  if (!quiet) save();
+}
+for (const b of $("durSeg").children) b.onclick = () => {
+  if (b.dataset.min === "custom") { for (const x of $("durSeg").children) x.classList.toggle("on", x === b); $("tDur").style.display = ""; $("tDur").focus(); }
+  else setDur(Number(b.dataset.min));
+};
+$("tDur").onchange = () => setDur(Number($("tDur").value) || 5);
+
+function renderStyles() {
+  $("styles").innerHTML = Object.entries(styles).map(([k, v]) =>
+    `<button class="style${k === selStyle ? " on" : ""}" data-k="${k}"><div class="n">${esc(v.label)}</div><div class="d">${esc(v.prompt)}</div></button>`).join("");
+  for (const b of $("styles").children) b.onclick = () => { selStyle = b.dataset.k; renderStyles(); save(); };
+  $("styleDesc").textContent = styles[selStyle] ? styles[selStyle].prompt : "";
+  $("styleCount").textContent = `${Object.keys(styles).length} パターン`;
+}
+
+// 見取り図 (sim の座標: x = 入口 → 奥、y = 上が棚側)
+const WP = {P1: [0, 0], P2: [0.5, 1.5], P3: [4, 2], P4: [7, 0], P5: [4, -2], P6: [3, 0], P7: [4, 1], P8: [6, 1], P9: [6, -1]};
+const Y = y => -y;
+function drawMap(pos) {
+  let s = `<rect class="wall" x="-0.5" y="${Y(3)}" width="10" height="5.5"/>
+    <rect class="shelf" x="0" y="${Y(3.0)}" width="7.5" height="0.5"/><text class="lbl" x="3.1" y="${Y(2.62)}">上側の棚</text>
+    <rect class="shelf" x="7.5" y="${Y(2.5)}" width="0.9" height="3"/><text class="lbl" x="7.52" y="${Y(-0.8)}">右奥の棚</text>
+    <rect class="mat" x="-0.5" y="${Y(-0.5)}" width="2" height="1.5"/>
+    <line class="door" x1="-0.5" y1="${Y(2.5)}" x2="-0.5" y2="${Y(-2.5)}"/><text class="lbl" x="-0.42" y="${Y(-2.2)}" style="fill:var(--accent)">入口 (ガラス)</text>
+    <circle class="keep" cx="5" cy="0" r="0.7"/><circle class="table" cx="5" cy="0" r="0.35"/><text class="lbl" x="4.42" y="${Y(-1.0)}">丸テーブル</text>`;
+  for (const [k, [x, y]] of Object.entries(WP)) s += `<circle class="wp" cx="${x}" cy="${Y(y)}" r="0.06"/><text x="${x + 0.1}" y="${Y(y) - 0.08}">${k}</text>`;
+  const body = (p, color, label) => {
+    if (!p) return "";
+    const [x, y, yaw] = p, a = yaw * Math.PI / 180, hx = x + Math.cos(a) * 0.42, hy = y + Math.sin(a) * 0.42;
+    return `<line x1="${x}" y1="${Y(y)}" x2="${hx}" y2="${Y(hy)}" stroke="${color}" stroke-width="0.07" stroke-linecap="round"/>
+      <circle cx="${x}" cy="${Y(y)}" r="0.2" fill="${color}" stroke="var(--card)" stroke-width="0.04"/>
+      <text x="${x - 0.25}" y="${Y(y) + 0.5}" style="fill:${color};font-weight:700">${label}</text>`;
+  };
+  s += body(pos.boss, "var(--boss)", "部長") + body(pos.robot, "var(--robot)", "店長");
+  $("map").innerHTML = s;
+}
+
+function renderChat(lines) {
+  const key = lines.length + "|" + (lines[lines.length - 1] || "");
+  if (key === lastLogKey) return; lastLogKey = key;
+  const box = $("chat"), atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+  if (!lines.length) { box.innerHTML = '<div class="empty">試合が始まると、ここに会話が流れます</div>'; return; }
+  box.innerHTML = lines.map(l => {
+    const m = l.match(/^\[(\d+:\d+)\] ([^:]+): (.*)$/); if (!m) return `<div class="sys">${esc(l)}</div>`;
+    if (m[2] === "部長") return `<div class="msg boss"><div class="meta">部長 · ${m[1]}</div>${esc(m[3])}</div>`;
+    if (m[2] === "店長" && /^([a-zA-Z]|うん|ええ|はい|なるほど)[。.!？?]*$/.test(m[3].trim()))   // 相づちの録音 (部長側の聞き取りで「a」等に化ける)
+      return `<div class="sys" style="align-self:flex-end">${m[1]} 店長の相づち</div>`;
+    if (m[2] === "店長") return `<div class="msg robot"><div class="meta">${m[1]} · 店長</div>${esc(m[3])}</div>`;
+    return `<div class="sys">${m[1]} ${m[2] === "部長の動き" ? "🚶 " : ""}${esc(m[3])}</div>`;
+  }).join("");
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+function meter(id, val, max, text, warnAt, hotAt) {
+  $(id).textContent = val == null ? "-" : text;
+  const el = $(id + "B"), r = val == null ? 0 : Math.max(0, Math.min(1, val / max));
+  el.style.width = (r * 100).toFixed(1) + "%";
+  el.className = val == null ? "" : r >= hotAt ? "hot" : r >= warnAt ? "warn" : "";
+}
+async function refreshSys() {
+  let d; try { d = await (await fetch("/api/sys")).json(); } catch (e) { return; }
+  const has = d.gpu_util != null;
+  const gb = x => (x / 1024).toFixed(1);
+  meter("mGpu", d.gpu_util, 100, `${d.gpu_util} %`, .8, .95);
+  meter("mVram", d.gpu_mem_used_mb, d.gpu_mem_total_mb || 1, has ? `${gb(d.gpu_mem_used_mb)} / ${gb(d.gpu_mem_total_mb)} GB` : "", .85, .95);
+  meter("mGpuT", d.gpu_temp, 100, `${d.gpu_temp} ℃`, .75, .85);
+  meter("mPow", d.gpu_power_w, 600, `${Math.round(d.gpu_power_w)} W`, .7, .9);
+  meter("mCpu", d.cpu_util, 100, `${d.cpu_util} %` + (d.cpu_cores ? ` · ${d.cpu_cores} コア` : ""), .8, .95);
+  meter("mCpuT", d.cpu_temp, 105, `${d.cpu_temp} ℃`, .75, .86);
+  meter("mRam", d.ram_used_mb, d.ram_total_mb || 1, d.ram_total_mb ? `${gb(d.ram_used_mb)} / ${gb(d.ram_total_mb)} GB` : "", .85, .95);
+  $("sysHost").textContent = (d.gpu_name || "").replace(/^NVIDIA /, "").replace(/ Workstation Edition$/, "") || (d.error ? "測れません: " + d.error : "");
+  const hot = (d.gpu_temp >= 85 || d.cpu_temp >= 90) ? "warn" : "ok";
+  if (has) { badge("bGpu", hot, `${d.gpu_util}% · ${gb(d.gpu_mem_used_mb)}/${gb(d.gpu_mem_total_mb)}GB · ${d.gpu_temp}℃`); }
+  else badge("bGpu", "", "なし");
+  badge("bCpu", d.cpu_util == null ? "" : hot, d.cpu_util == null ? "-" : `${d.cpu_util}%` + (d.cpu_temp != null ? ` · ${d.cpu_temp}℃` : ""));
+  const label = { "ego_camera": "一人称カメラ (端末1)", "llama-server": "部長の頭 (LM Studio)", "stt_server": "部長の耳 (文字起こし)",
+                  "mjlab_sim": "シミュレーター (端末1)", "voice_dialogue": "端末3" };
+  $("gprocs").innerHTML = (d.gpu_procs || []).map(p => {
+    const other = p.user && d.me && p.user !== d.me;
+    return `<span class="${other ? "other" : ""}">${esc(label[p.name] || p.name)}${other ? ` (${esc(p.user)})` : ""}</span><b>${gb(p.mb)} GB</b>`;
+  }).join("");
+}
+async function refreshCost() {
+  let d; try { d = await (await fetch("/api/cost")).json(); } catch (e) { return; }
+  const usd = x => x == null ? "-" : "$" + Number(x).toFixed(2);
+  const al = d.alerts || [];
+  $("costAlerts").innerHTML = al.map(a => `<div style="color:var(--danger);font-weight:600;margin:4px 0">⚠ ${a.replace(/</g, "&lt;")}</div>`).join("");
+  if (d.balance_est != null) {
+    meter("cBal", d.balance_est, d.balance_set || 1, `${usd(d.balance_est)} / 記録時 ${usd(d.balance_set)}`, 2, 2);
+    $("cBalB").className = d.balance_est < d.alert_balance_usd ? "hot" : "";
+    $("costSub").textContent = `${d.balance_set_time} から ${d.runs_since_set} 試合・${usd(d.spent_since_set)}`
+      + (d.actual_since_day != null && typeof d.actual_since_day === "number" ? ` (OpenAI の記録ではその日から ${usd(d.actual_since_day)})` : "");
+  } else { $("cBal").textContent = "残高が未記録"; $("costSub").textContent = ""; }
+  badge("bCost", al.length ? "warn" : "ok", d.balance_est != null ? usd(d.balance_est) + (al.length ? " ⚠" : "") : (al.length ? "⚠" : "未記録"));
+  const rows = (d.recent || []).slice().reverse();
+  $("costTbl").innerHTML = "<tr><th align=left>試合</th><th align=right>端末3</th><th align=right>採点</th><th align=right>部長</th><th align=right>合計</th></tr>"
+    + rows.map(r => `<tr${(r.alerts || []).length ? ' style="color:var(--danger)"' : ""}><td>${r.run.replace(/^2026/, "")}</td>`
+      + `<td align=right>${usd(r.parts.terminal3)}</td><td align=right>${usd(r.parts.scorer)}</td>`
+      + `<td align=right>${usd(r.parts.boss)}${r.boss_engine === "openai" ? " (OpenAI)" : ""}</td><td align=right><b>${usd(r.total_usd)}</b></td></tr>`).join("");
+}
+function badge(id, cls, text) { $(id).className = "badge " + cls; $(id + "t").textContent = text; }
+async function refresh() {
+  let s; try { s = await (await fetch("/api/status")).json(); } catch (e) { badge("bT3", "warn", "操作画面に接続できません"); return; }
+  const t = s.timer, left = t.duration - t.elapsed, frac = Math.min(1, t.elapsed / t.duration);
+  $("timer").textContent = t.done ? "終了" : fmt(left);
+  const waiting = s.running || s.t3.includes("準備ができたら");
+  $("timerSub").textContent = t.done ? "時間になりました" : t.running ? `経過 ${fmt(t.elapsed)}` : (t.elapsed > 0 ? "一時停止中" : (waiting ? "開始を待っています" : "待機中"));
+  $("ring").className = "ring" + (t.done || left <= 0 ? " over" : left <= 30 ? " warn" : "");
+  $("arc").style.strokeDashoffset = String(527.8 * (1 - frac));
+  $("arc").style.stroke = t.done || left <= 0 ? "var(--danger)" : left <= 30 ? "var(--warn)" : "var(--accent)";
+  if (t.done && !beeped) { beep(); beeped = true; } if (!t.done) beeped = false;
+
+  badge("bT3", s.t3_ready ? "ok" : s.t3.startsWith("未起動") ? "" : "warn", s.t3.replace(/ \(.*?\)/, "").replace(/ — .*/, ""));
+  const toBoss = (s.audio.source || "").includes("ai_boss");
+  badge("bAudio", toBoss ? "on" : "", toBoss ? "AI部長につながっている" : "ヘッドセット");
+  badge("bBoss", s.running ? "live" : "", s.running ? (s.session ? s.session.label : "動作中") : "停止中");
+  badge("bRec", s.run_dir ? "live" : (s.analyzing || s.improving) ? "warn" : "",
+        s.run_dir ? "記録中" : s.improving ? "改善依頼を作成中" : s.analyzing ? "分析中" : "記録: 待機");
+
+  const b = s.boss;
+  const who = !b ? ["", s.running ? "部長の準備中" : "待機中"] : b.speaking ? ["boss", "部長が話しています"] : b.robot_talking ? ["robot", "店長が話しています"]
+            : b.thinking ? ["think", "部長が返事を考えています"] : ["", "聞いています"];
+  $("who").className = "who " + who[0]; $("whoText").textContent = who[1];
+  $("move").textContent = b ? (MOVE[b.move] || b.move) : "-";
+  const p = s.pos || {};
+  $("dist").textContent = p.robot && p.boss ? Math.hypot(p.robot[0] - p.boss[0], p.robot[1] - p.boss[1]).toFixed(2) + " m" : "-";
+  $("curStyle").textContent = s.session ? s.session.label : "-";
+  $("runDir").textContent = s.run_dir ? `記録中: ${s.run_dir.split("/").pop()}` : s.last_run_dir ? `前回: ${s.last_run_dir.split("/").pop()}` : "-";
+  drawMap(p);
+  $("saveNote").textContent = s.save_note || "-";
+  renderChat(s.log || []);
+  const tl = $("t3log"), txt = (s.t3_lines || []).join("\n") || "(この画面から起動した端末3 の出力がここに出ます)";
+  if (tl.textContent !== txt) { const bot = tl.scrollTop + tl.clientHeight >= tl.scrollHeight - 20; tl.textContent = txt; if (bot) tl.scrollTop = tl.scrollHeight; }
+
+  const paused = t.elapsed > 0 && !t.running && !t.done;
+  $("tStart").disabled = (s.running || !!s.run_dir || waiting) && !paused;
+  $("tStart").textContent = paused ? "▶ 再開" : "▶ 試合スタート";
+  $("tPause").disabled = !t.running; $("matchStop").disabled = !(s.running || s.t3_by_panel || s.run_dir);
+  $("start").disabled = s.running; $("stop").disabled = !s.running; $("t3stop").disabled = !s.t3_by_panel;
+  // ★ 2026-10-10 部長を止めた後、この画面が起動した端末3 が OpenAI に接続したまま: 赤い帯と、止めるまでの残り秒数
+  const ti = s.t3_idle_stop;
+  $("t3Idle").hidden = !ti;
+  if (ti) $("t3IdleCd").textContent = `あと ${Math.max(0, Math.ceil(ti.left_s))} 秒`;
+  if (s.t3_idle_stop_s != null) $("idleS").textContent = String(Math.round(s.t3_idle_stop_s));
+  if (s.message && s.message !== refresh.lastMsg) { notice(s.message); refresh.lastMsg = s.message; }
+}
+
+function mdToHtml(md) {
+  const out = []; let inCode = false, inTable = false, list = null;
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const close = () => { if (inTable) { out.push("</table>"); inTable = false; } if (list) { out.push(`</${list}>`); list = null; } };
+  for (const line of md.split("\n")) {
+    if (line.startsWith("```")) { close(); out.push(inCode ? "</pre>" : "<pre>"); inCode = !inCode; continue; }
+    if (inCode) { out.push(esc(line)); continue; }
+    if (/^\|/.test(line)) {
+      if (/^\|[-| ]+\|$/.test(line)) continue;
+      const cells = line.split("|").slice(1, -1);
+      if (!inTable) { close(); out.push("<table>"); inTable = true; out.push("<tr>" + cells.map(c => `<th>${inline(c.trim())}</th>`).join("") + "</tr>"); }
+      else out.push("<tr>" + cells.map(c => `<td>${inline(c.trim())}</td>`).join("") + "</tr>");
+      continue;
+    }
+    const h = line.match(/^(#{1,3}) (.*)/);
+    if (h) { close(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); continue; }
+    const li = line.match(/^(\s*)(- |\d+\. )(.*)/);
+    if (li) { if (inTable) { out.push("</table>"); inTable = false; }
+      const tag = /\d/.test(li[2]) ? "ol" : "ul"; if (!list) { list = tag; out.push(`<${tag}>`); }
+      out.push(`<li${li[1] ? ' style="margin-left:14px;list-style:circle"' : ""}>${inline(li[3])}</li>`); continue; }
+    close(); if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  close(); if (inCode) out.push("</pre>");
+  return out.join("\n");
+}
+const scoreCls = v => v === "" || v == null ? "na" : Number(v) >= 70 ? "hi" : Number(v) >= 50 ? "mid" : "lo";
+const runDate = n => { const m = n.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/); return m ? `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}` : n; };
+let curRun = null, tab = "list";
+async function loadRuns() {
+  const j = await (await fetch("/api/runs")).json();
+  $("anaState").textContent = j.analyzing ? "分析中…" : "";
+  $("runList").innerHTML = j.runs.length ? j.runs.map(r => {
+    const sc = r.total_100, na = sc === "" || sc == null;
+    return `<div class="run" data-run="${esc(r.run)}"><div class="score ${scoreCls(sc)}">${na ? (j.analyzing === r.run ? "分析中" : "-") : esc(Math.round(sc))}${na ? "" : "<small>点</small>"}</div>
+      <div><div class="t1">${esc(runDate(r.run))} · ${esc(r.style_label || r.run.split("_").slice(2).join("_"))}</div>
+      <div class="t2">${r.set_duration_s ? `${Math.round(r.set_duration_s / 6) / 10}分 · ` : ""}返事 ${esc(r.latency_median_s || "-")}秒 · 最長沈黙 ${esc(r.longest_silence_s || "-")}秒 · 繰り返し ${esc(r.near_repeats || "0")}${r.part1 ? ` · 第1部 ${esc(r.part1)}` : ""}</div></div></div>`;
+  }).join("") : '<div class="empty">まだ試合の記録はありません</div>';
+  for (const el of document.querySelectorAll("#runList .run")) el.onclick = () => openRun(el.dataset.run);
+  $("sumView").innerHTML = j.summary_md ? mdToHtml(j.summary_md) : '<div class="empty">まだまとめはありません</div>';
+}
+async function openRun(name) {
+  curRun = name;
+  const j = await (await fetch("/api/run/" + encodeURIComponent(name))).json();
+  for (const id of ["runList", "sumView", "impView"]) $(id).style.display = "none";
+  $("runView").style.display = "";
+  $("audio").src = j.files.includes("both_L_boss_R_robot.wav") ? `/runs/${encodeURIComponent(name)}/both_L_boss_R_robot.wav` : "";
+  const vids = ["all", "ego", "boss", "follow", "overview"].filter(v => j.files.includes(`video_${v}.mp4`));
+  $("videoBox").style.display = vids.length ? "" : "none";
+  const playV = v => { $("video").src = `/runs/${encodeURIComponent(name)}/video_${v}.mp4`;
+    for (const b of $("vtabs").children) b.classList.toggle("on", b.dataset.v === v); };
+  $("vtabs").innerHTML = vids.map(v => `<button data-v="${v}">${VIEW_LABEL[v]}</button>`).join("");
+  for (const b of $("vtabs").children) b.onclick = () => playV(b.dataset.v);
+  if (vids.length) playV(vids[0]);
+  else if (j.files.some(f => f.endsWith(".video.mp4"))) { $("videoBox").style.display = ""; $("video").removeAttribute("src");
+    $("vtabs").innerHTML = '<span class="hint">録画を仕上げています (音声・字幕の合成。数分)…</span>'; }
+  $("fileLinks").innerHTML = j.files.filter(f => /\.(txt|md|json|jsonl|csv|log|wav)$/.test(f))
+    .map(f => `<a href="/runs/${encodeURIComponent(name)}/${encodeURIComponent(f)}" target="_blank">${esc(f)}</a>`).join(" · ");
+  $("report").innerHTML = j.report_md ? mdToHtml(j.report_md) : `<div class="empty">${j.analyzing ? "分析中です (1 分ほど)…" : "まだ分析されていません (「分析し直す」)"}</div>`;
+}
+function showTab(which) {
+  tab = which;
+  $("tabList").className = which === "list" ? "on" : ""; $("tabSum").className = which === "sum" ? "on" : ""; $("tabImp").className = which === "imp" ? "on" : "";
+  $("runList").style.display = which === "list" ? "" : "none"; $("sumView").style.display = which === "sum" ? "" : "none";
+  $("impView").style.display = which === "imp" ? "" : "none"; $("runView").style.display = "none";
+}
+let impText = "", wasImproving = false;
+async function loadImprove(selectFile) {
+  const j = await (await fetch("/api/improvements")).json();
+  $("improveState").textContent = j.improving ? "改善依頼書を作っています… (分析していない試合は先に分析。数分)"
+    : `まだ回していない試合 ${j.pending_runs.length} 件` + (j.requests.length ? ` · これまでの依頼書 ${j.requests.length} 件` : "");
+  $("improveBtn").disabled = j.improving || !j.pending_runs.length; $("improveAll").disabled = j.improving;
+  const cur = $("impSel").value;
+  $("impSel").innerHTML = j.requests.map(r => `<option value="${esc(r.file)}">${esc(r.created)} (${r.runs.length} 試合)</option>`).join("");
+  const file = selectFile || cur || (j.requests[0] && j.requests[0].file);
+  if (file) { $("impSel").value = file; impText = await (await fetch("/improvements/" + encodeURIComponent(file))).text(); $("impMd").innerHTML = mdToHtml(impText); }
+  else { impText = ""; $("impMd").innerHTML = '<div class="empty">まだ改善依頼書はありません。「分析して改善に回す」で作ります。</div>'; }
+  return j;
+}
+
+$("tStart").onclick = () => { lastLogKey = ""; post("/api/timer", {action: "start", duration: Number($("tDur").value) * 60, boss: bossSettings()}); };
+$("tPause").onclick = () => post("/api/timer", {action: "pause"});
+$("matchStop").onclick = () => { if (confirm("試合を止めますか? (部長・端末3・タイマーを止めて記録を締めます)")) post("/api/matchstop"); };
+$("start").onclick = () => { lastLogKey = ""; post("/api/start", {...bossSettings(), duration: Number($("tDur").value) * 60}); };
+$("stop").onclick = () => post("/api/stop");
+// ★ 2026-10-10 赤い帯の「今すぐ止める」: 数え終わりと同じく、端末3 を止めて試合を締める (採点しない = OpenAI を使わない)
+$("t3IdleStop").onclick = () => post("/api/matchstop", {analyze: false, reason: "部長を止めた後、端末3 を止めた"});
+$("t3stop").onclick = () => post("/api/t3stop");
+$("bs").onclick = () => { if (confirm("シミュレータの位置をリセットします (Backspace)。よろしいですか?")) post("/api/backspace"); };
+for (const id of ["voice", "gap", "init"]) $(id).onchange = save;
+$("tabList").onclick = () => { showTab("list"); loadRuns(); };
+$("tabSum").onclick = () => { showTab("sum"); loadRuns(); };
+$("tabImp").onclick = () => { showTab("imp"); loadImprove(); };
+$("backList").onclick = () => { showTab("list"); loadRuns(); };
+$("reanalyze").onclick = () => { if (curRun) { post("/api/analyze/" + encodeURIComponent(curRun)); setTimeout(() => openRun(curRun), 800); } };
+$("impSel").onchange = () => loadImprove($("impSel").value);
+$("improveBtn").onclick = () => { post("/api/improve", {mode: "new"}); wasImproving = true; setTimeout(loadImprove, 500); };
+$("improveAll").onclick = () => { if (confirm("全試合をまとめて改善依頼書を作り直しますか?")) { post("/api/improve", {mode: "all"}); wasImproving = true; setTimeout(loadImprove, 500); } };
+$("copyImp").onclick = async () => { try { await navigator.clipboard.writeText(impText); }
+  catch (e) { const t = document.createElement("textarea"); t.value = impText; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  notice("改善依頼書をコピーしました。Claude Code / Codex に貼ってください"); };
+
+(async function init() {
+  const j = await (await fetch("/api/styles")).json();
+  styles = j.styles;
+  $("voice").innerHTML = j.voices.map(v => `<option>${v}</option>`).join("");
+  $("viewChecks").innerHTML = (j.video_views || []).map(v => `<label><input type="checkbox" value="${v}" checked>${VIEW_LABEL[v]}</label>`).join("")
+    || "(録画できません: テスター用の .venv がありません)";
+  restore(); renderStyles();
+  refresh(); setInterval(refresh, 500);
+  refreshSys(); setInterval(refreshSys, 2000);
+  refreshCost(); setInterval(refreshCost, 15000);
+  $("balSet").onclick = async () => { const v = $("balIn").value; if (v === "") return; await post("/api/balance", {usd: Number(v)}); refreshCost(); };
+  loadRuns(); loadImprove();
+  setInterval(() => { if (tab !== "imp" && $("runView").style.display === "none") loadRuns(); }, 8000);
+  setInterval(async () => { const k = await loadImprove(); if (wasImproving && !k.improving) { showTab("imp"); loadImprove(k.requests[0] && k.requests[0].file); } wasImproving = k.improving; }, 5000);
+})();
+</script>
+</body>
+</html>

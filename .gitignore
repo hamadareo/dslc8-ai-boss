@@ -1,0 +1,35 @@
+# 試合の記録・録画・録音・ログ・改善依頼 (データ) は入れない
+runs/
+runs_practice/
+videos/
+logs/
+improvements/
+runs
+videos
+runs.noindex/
+videos.noindex/
+*.wav
+*.mp4
+*.raw
+*.tmp.mp4
+*.noaudio.mp4
+*.ass
+# 設定の実ファイル・鍵 (見本の ai_boss.env.example だけ入れる)
+.env
+*.env
+!ai_boss.env.example
+config.yaml
+*.local.yaml
+configs/
+*.key
+*_key
+openai_admin_key
+# 環境
+.venv/
+__pycache__/
+*.pyc
+.audio_modules
+.saved_defaults
+.DS_Store
+# 公開前の確認用 (公開しない)
+PUBLISH_CHECKLIST.md

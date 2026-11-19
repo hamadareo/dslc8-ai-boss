@@ -1,0 +1,14 @@
+# AI 部長テスター本体 (操作画面・部長・分析)。Python 3.10 以上で確かめた版の目安 (手元テストは 3.14 で通過)
+numpy
+PyYAML
+pyzmq
+websockets
+# 録画 (video_recorder.py / finalize_videos.py / compose_video.py)。録画しないなら不要
+mujoco
+opencv-python
+imageio-ffmpeg
+msgpack
+Pillow
+# Mac で声を聞く (mac_play.py)。Mac で聞かないなら不要
+sounddevice
+# 部長の耳 (local/stt_server.py) は別の venv (~/ai_boss_local/stt-venv) に入れる: pip install faster-whisper
